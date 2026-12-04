@@ -1,0 +1,22 @@
+{
+  "node": "n8n-nodes-sortwell.sortwellTrigger",
+  "nodeVersion": "1.0",
+  "codexVersion": "1.0",
+  "categories": [
+    "Development",
+    "Marketing",
+    "Utility"
+  ],
+  "resources": {
+    "credentialDocumentation": [
+      {
+        "url": "https://www.sortwell.xyz/docs/integrations#n8n"
+      }
+    ],
+    "primaryDocumentation": [
+      {
+        "url": "https://www.sortwell.xyz/docs/webhooks"
+      }
+    ]
+  }
+}

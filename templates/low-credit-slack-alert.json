@@ -1,0 +1,47 @@
+{
+  "name": "Sortwell: Low Credit Balance Slack Alert",
+  "nodes": [
+    {
+      "parameters": {
+        "event": "credits.low",
+        "verifySignature": true
+      },
+      "id": "sortwell-trigger-credits-1",
+      "name": "Sortwell Low Credits Trigger",
+      "type": "n8n-nodes-sortwell.sortwellTrigger",
+      "typeVersion": 1,
+      "position": [240, 300],
+      "credentials": {
+        "sortwellApi": {
+          "name": "Sortwell API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "text": "=⚠️ Sortwell credit balance is low: *{{ $json.creditsRemaining }}* credits remaining (threshold: {{ $json.threshold }}). Top up at https://app.sortwell.xyz/billing."
+      },
+      "id": "slack-credits-1",
+      "name": "Alert Ops Channel on Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2,
+      "position": [520, 300]
+    }
+  ],
+  "connections": {
+    "Sortwell Low Credits Trigger": {
+      "main": [
+        [
+          {
+            "node": "Alert Ops Channel on Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

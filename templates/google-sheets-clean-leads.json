@@ -1,0 +1,158 @@
+{
+  "name": "Sortwell: Clean Google Sheets Leads Before CRM Sync",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "event": "rowAdded"
+      },
+      "id": "sheets-trigger-1",
+      "name": "Google Sheets Trigger",
+      "type": "n8n-nodes-base.googleSheetsTrigger",
+      "typeVersion": 1,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "resource": "email",
+        "operation": "verify",
+        "email": "={{ $json.email }}",
+        "options": {
+          "simplify": true
+        }
+      },
+      "id": "sortwell-verify-1",
+      "name": "Sortwell Verify Email",
+      "type": "n8n-nodes-sortwell.sortwell",
+      "typeVersion": 1,
+      "position": [480, 300],
+      "credentials": {
+        "sortwellApi": {
+          "name": "Sortwell API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.isSafeToSend }}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "id": "if-safe-1",
+      "name": "Is Safe to Send?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [720, 300]
+    },
+    {
+      "parameters": {
+        "keepOnlySet": true,
+        "values": {
+          "string": [
+            {
+              "name": "email",
+              "value": "={{ $json.email }}"
+            },
+            {
+              "name": "status",
+              "value": "={{ $json.status }}"
+            },
+            {
+              "name": "subStatus",
+              "value": "={{ $json.subStatus }}"
+            }
+          ],
+          "number": [
+            {
+              "name": "score",
+              "value": "={{ $json.score }}"
+            }
+          ]
+        }
+      },
+      "id": "crm-ready-1",
+      "name": "Prepare Valid Lead for CRM",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3,
+      "position": [980, 200]
+    },
+    {
+      "parameters": {
+        "keepOnlySet": true,
+        "values": {
+          "string": [
+            {
+              "name": "quarantinedEmail",
+              "value": "={{ $json.email }}"
+            },
+            {
+              "name": "reason",
+              "value": "={{ $json.reason || $json.subStatus }}"
+            }
+          ]
+        }
+      },
+      "id": "quarantine-1",
+      "name": "Quarantine Risky Lead",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3,
+      "position": [980, 420]
+    }
+  ],
+  "connections": {
+    "Google Sheets Trigger": {
+      "main": [
+        [
+          {
+            "node": "Sortwell Verify Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sortwell Verify Email": {
+      "main": [
+        [
+          {
+            "node": "Is Safe to Send?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Safe to Send?": {
+      "main": [
+        [
+          {
+            "node": "Prepare Valid Lead for CRM",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Quarantine Risky Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

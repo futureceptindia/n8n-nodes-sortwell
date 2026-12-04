@@ -1,4 +1,4 @@
-import { INodeProperties } from 'n8n-workflow';
+import type { INodeProperties } from 'n8n-workflow';
 
 export const accountOperations: INodeProperties[] = [
   {
@@ -24,4 +24,3 @@ export const accountOperations: INodeProperties[] = [
 ];
 
 export const accountFields: INodeProperties[] = [];
-

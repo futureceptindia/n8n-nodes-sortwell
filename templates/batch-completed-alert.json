@@ -1,0 +1,47 @@
+{
+  "name": "Sortwell: Batch Verification Completed Slack Summary",
+  "nodes": [
+    {
+      "parameters": {
+        "event": "batch.completed",
+        "verifySignature": true
+      },
+      "id": "sortwell-trigger-batch-1",
+      "name": "Sortwell Batch Completed Trigger",
+      "type": "n8n-nodes-sortwell.sortwellTrigger",
+      "typeVersion": 1,
+      "position": [240, 300],
+      "credentials": {
+        "sortwellApi": {
+          "name": "Sortwell API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "text": "=Sortwell batch *{{ $json.fileName }}* completed!\n• Total: {{ $json.totalEmails }}\n• Valid: {{ $json.validCount }}\n• Risky: {{ $json.riskyCount }}\n• Invalid: {{ $json.invalidCount }}\n• Duration: {{ $json.durationSec }}s"
+      },
+      "id": "slack-batch-1",
+      "name": "Send Slack Batch Summary",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2,
+      "position": [520, 300]
+    }
+  ],
+  "connections": {
+    "Sortwell Batch Completed Trigger": {
+      "main": [
+        [
+          {
+            "node": "Send Slack Batch Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

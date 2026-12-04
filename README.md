@@ -1,15 +1,16 @@
 # n8n-nodes-sortwell
 
-Official **Sortwell** community node for [n8n](https://n8n.io) to clean, verify, and validate email addresses in real time. Protect your sender reputation, eliminate bounce rates, and filter out disposable or invalid emails before sending campaigns.
+Official **Sortwell** community node and trigger package for [n8n](https://n8n.io). Verify email addresses in real time, run inline batch verifications (1–100 emails), react to Sortwell webhook events with HMAC-SHA256 verification, and expose Sortwell as an AI Agent tool.
 
 ---
 
 ## Features
 
-- **High-Precision Email Verification:** Real-time deep SMTP handshakes, MX validation, DNS records, disposable email detection, catch-all detection, role account flags, and deliverability scoring (0–100).
-- **Single & Bulk Looping:** Seamlessly verify single leads or stream thousands of contacts from Google Sheets, Airtable, HubSpot, Webhooks, or PostgreSQL.
-- **Account Credit Monitoring:** Check remaining verification credits and active subscription plan directly inside your workflows.
-- **Fail-Safe Quotas:** Gracefully detects low/depleted credit balance (`402`) to halt downstream outbound mailing before bounces occur.
+- **Real-Time Email Verification (`Email -> Verify`):** Deep SMTP handshakes, MX/DNS checks, syntax validation, disposable/catch-all/role-account detection, `subStatus` diagnostics, deliverability scoring (`0–100`), optional `Simplify Output`, and configurable HTTP timeout.
+- **Inline Batch Verification (`Batch -> Verify Inline Batch`):** Verify up to 100 unique email addresses in a single synchronous API call with atomic credit reservation and automatic refund on unused credits, plus `List Jobs` and `Get Job`.
+- **Native REST Hook Trigger (`Sortwell Trigger`):** Automatically subscribes and unsubscribes via Sortwell REST Hooks for `batch.completed`, `credits.low`, `verification.single`, or `*` events, with built-in `X-Sortwell-Signature` HMAC-SHA256 verification.
+- **Account & Webhook Management:** Query remaining credits and plan (`Account -> Get Balance & Quota`) with full multi-item `pairedItem` support, plus list webhook subscriptions, send test pings, and inspect delivery logs.
+- **n8n AI Agent Tool (`usableAsTool: true`):** Attach the Sortwell node directly as a tool inside n8n AI Agent workflows.
 
 ---
 
@@ -23,9 +24,7 @@ Official **Sortwell** community node for [n8n](https://n8n.io) to clean, verify,
 4. Enter package name: `n8n-nodes-sortwell`
 5. Agree to the risks and click **Install**.
 
-### Method 2: For Self-Hosted Docker Installations
-
-Add the package to your Docker container or install via npm inside your custom image:
+### Method 2: Self-Hosted / Docker
 
 ```bash
 npm install n8n-nodes-sortwell
@@ -35,73 +34,92 @@ npm install n8n-nodes-sortwell
 
 ## Credentials Setup
 
-1. In Sortwell, go to **Settings > API Keys** (or `/dashboard`).
-2. Generate a new API key (starts with `ev_live_...`).
-3. In n8n, create a new credential for **Sortwell API**:
-   - **API Key:** Paste your `ev_live_...` key.
-   - **Base URL:** Keep default `https://app.sortwell.xyz` (or set custom endpoint if self-hosting Sortwell).
-4. Click **Save** (n8n automatically tests the credential against the `/api/v1/account` endpoint).
+1. In Sortwell, open [Developers & API Keys](https://app.sortwell.xyz/developers) (or **Settings > API Keys**).
+2. Generate a scoped API key (starts with `sw_live_...`) with the scopes your workflows require (`account:read`, `verify:write`, `batches:read`, `batches:write`, `webhooks:read`, `webhooks:write`).
+3. In n8n, create a **Sortwell API** credential:
+   - **API Key:** Paste your `sw_live_...` key.
+   - **Base URL:** Keep default `https://app.sortwell.xyz` (or set a custom staging/self-hosted URL).
+4. Click **Save** — n8n tests the connection against `GET /api/v1/account`.
 
 ---
 
-## Operations & Node Usage
+## Nodes & Operations
 
-### 1. Resource: Email
-* **Operation: Verify**
-  * Verifies an email address using Sortwell's real-time engine.
-  * Input parameter: `email` (e.g., `{{ $json.email }}` or `john@example.com`).
-  * **Output Schema:**
+### 1. Sortwell (Action & AI Agent Tool Node)
+
+#### Resource: `Email`
+- **Verify** (`POST /api/v1/verify`)
+  - Input: `Email` (e.g. `{{ $json.email }}`)
+  - Additional Options: `Simplify Output` (boolean), `Timeout (ms)` (default `35000`)
+  - Output example:
     ```json
     {
-      "id": "cm...abc",
+      "id": "ver_01JXYZ...",
       "email": "alex@company.com",
       "status": "valid",
-      "score": 98,
+      "subStatus": "deliverable",
+      "sub_status": "deliverable",
+      "score": 96,
       "isSafeToSend": true,
-      "reason": "Mailbox exists and accepts email",
+      "reason": null,
       "domain": "company.com",
       "isDisposable": false,
       "isCatchAll": false,
       "isRoleAccount": false,
       "isFreeEmail": false,
       "isDeliverable": true,
-      "latencyMs": 420,
-      "createdAt": "2026-10-31T12:00:00.000Z",
+      "latencyMs": 384,
+      "createdAt": "2026-12-04T12:00:00.000Z",
       "creditsRemaining": 845
     }
     ```
 
-### 2. Resource: Account
-* **Operation: Get Balance & Quota**
-  * Retrieves user plan and remaining verification credits.
-  * **Output Schema:**
-    ```json
-    {
-      "id": "user_2s8...",
-      "email": "alex@company.com",
-      "name": "Alex Turner",
-      "plan": "growth",
-      "creditsRemaining": 4850
-    }
-    ```
+#### Resource: `Batch`
+- **Verify Inline Batch** (`POST /api/v1/verify/batch`) — Accepts a comma/newline-separated string or JSON array of 1–100 unique emails plus optional `Job Name`.
+- **List Jobs** (`GET /api/v1/batch`) — Filter by `status` and `limit` (1–50).
+- **Get Job** (`GET /api/v1/batch?id=...`) — Retrieve status and counts for a specific `jobId`.
+
+#### Resource: `Account`
+- **Get Balance & Quota** (`GET /api/v1/account`) — Returns `id`, `email`, `name`, `plan`, and `creditsRemaining` for every incoming item.
+
+#### Resource: `Webhook`
+- **List Subscriptions** (`GET /api/v1/hooks`)
+- **Send Test Ping** (`POST /api/v1/hooks/test`)
+- **Get Delivery Logs** (`GET /api/v1/hooks/deliveries`)
+
+### 2. Sortwell Trigger (Webhook Trigger Node)
+
+- **Events:** `batch.completed`, `credits.low`, `verification.single`, or `*` (All Events).
+- **Verify Signature:** Enabled by default — validates `X-Sortwell-Signature` (HMAC-SHA256) using the secret issued when n8n registers the webhook subscription.
 
 ---
 
-## Example Workflows
+## Workflow Templates
 
-### Google Sheets ➔ Sortwell Clean ➔ Airtable
-1. **Google Sheets Trigger:** New row added with user email.
-2. **Sortwell Node:** Verify `{{ $json.email }}`.
-3. **IF Node:** Check if `{{ $json.isSafeToSend }} === true`.
-   - **True:** Insert lead into Airtable CRM.
-   - **False:** Flag record as invalid or bounce-risk.
+Ready-to-import JSON workflow templates are included in [`templates/`](templates/):
+- [`templates/google-sheets-clean-leads.json`](templates/google-sheets-clean-leads.json) — Google Sheets Trigger -> Sortwell Verify -> IF (`isSafeToSend`) -> CRM / Quarantine
+- [`templates/form-capture-guard.json`](templates/form-capture-guard.json) — Form Webhook -> Sortwell Verify -> Slack Accept / Quarantine
+- [`templates/batch-completed-alert.json`](templates/batch-completed-alert.json) — Sortwell Trigger (`batch.completed`) -> Slack Summary
+- [`templates/low-credit-slack-alert.json`](templates/low-credit-slack-alert.json) — Sortwell Trigger (`credits.low`) -> Slack Alert
+
+---
+
+## Development & QA
+
+```bash
+npm install
+npm run lint
+npm test
+npm run build
+```
 
 ---
 
 ## Support & Resources
 
 - **Sortwell Website:** [https://www.sortwell.xyz](https://www.sortwell.xyz)
-- **API Documentation:** [https://www.sortwell.xyz/docs](https://www.sortwell.xyz/docs)
+- **Integrations Docs:** [https://www.sortwell.xyz/docs/integrations#n8n](https://www.sortwell.xyz/docs/integrations#n8n)
+- **API & Webhooks Docs:** [https://www.sortwell.xyz/docs/api](https://www.sortwell.xyz/docs/api)
 - **Report Issues:** [https://github.com/futureceptindia/n8n-nodes-sortwell/issues](https://github.com/futureceptindia/n8n-nodes-sortwell/issues)
 
 ---
@@ -109,4 +127,3 @@ npm install n8n-nodes-sortwell
 ## License
 
 [MIT](LICENSE)
-

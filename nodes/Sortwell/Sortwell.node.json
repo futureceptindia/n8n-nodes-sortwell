@@ -1,21 +1,22 @@
 {
-  "node": "dist/nodes/Sortwell/Sortwell.node.js",
-  "nodeSpecVersion": 1,
-  "version": 1,
-  "displayName": "Sortwell",
-  "name": "sortwell",
-  "icon": "file:sortwell.svg",
-  "description": "Verify and clean email addresses in real-time with Sortwell",
+  "node": "n8n-nodes-sortwell.sortwell",
+  "nodeVersion": "1.0",
+  "codexVersion": "1.0",
   "categories": [
     "Development",
+    "Marketing",
     "Utility"
   ],
-  "tags": [
-    "email",
-    "verification",
-    "validator",
-    "deliverability",
-    "cleaner"
-  ]
+  "resources": {
+    "credentialDocumentation": [
+      {
+        "url": "https://www.sortwell.xyz/docs/integrations#n8n"
+      }
+    ],
+    "primaryDocumentation": [
+      {
+        "url": "https://www.sortwell.xyz/docs/integrations#n8n"
+      }
+    ]
+  }
 }
-

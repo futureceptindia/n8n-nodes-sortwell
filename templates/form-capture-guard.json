@@ -1,0 +1,116 @@
+{
+  "name": "Sortwell: Real-Time Form Capture Deliverability Guard",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lead-capture",
+        "responseMode": "onReceived"
+      },
+      "id": "webhook-form-1",
+      "name": "Form Submission Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "resource": "email",
+        "operation": "verify",
+        "email": "={{ $json.body.email }}"
+      },
+      "id": "sortwell-verify-2",
+      "name": "Sortwell Verify Email",
+      "type": "n8n-nodes-sortwell.sortwell",
+      "typeVersion": 1,
+      "position": [480, 300],
+      "credentials": {
+        "sortwellApi": {
+          "name": "Sortwell API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.isSafeToSend }}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "id": "if-safe-2",
+      "name": "Allow Clean Lead?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [720, 300]
+    },
+    {
+      "parameters": {
+        "text": "=New verified lead accepted: *{{ $json.email }}* (Score: {{ $json.score }}/100, Status: {{ $json.subStatus }})"
+      },
+      "id": "slack-ok-1",
+      "name": "Notify Team (Valid Lead)",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2,
+      "position": [980, 200]
+    },
+    {
+      "parameters": {
+        "text": "=Blocked risky signup: *{{ $json.email }}* (Reason: {{ $json.reason || $json.subStatus }}, Disposable: {{ $json.isDisposable }})"
+      },
+      "id": "slack-quarantine-1",
+      "name": "Alert Security / Quarantine",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2,
+      "position": [980, 420]
+    }
+  ],
+  "connections": {
+    "Form Submission Webhook": {
+      "main": [
+        [
+          {
+            "node": "Sortwell Verify Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sortwell Verify Email": {
+      "main": [
+        [
+          {
+            "node": "Allow Clean Lead?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Allow Clean Lead?": {
+      "main": [
+        [
+          {
+            "node": "Notify Team (Valid Lead)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Alert Security / Quarantine",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

@@ -1,4 +1,4 @@
-import {
+import type {
   IAuthenticateGeneric,
   ICredentialTestRequest,
   ICredentialType,
@@ -7,8 +7,13 @@ import {
 
 export class SortwellApi implements ICredentialType {
   name = 'sortwellApi';
+
   displayName = 'Sortwell API';
-  documentationUrl = 'https://www.sortwell.xyz/docs';
+
+  icon = 'file:../nodes/Sortwell/sortwell.svg' as const;
+
+  documentationUrl = 'https://www.sortwell.xyz/docs/integrations#n8n';
+
   properties: INodeProperties[] = [
     {
       displayName: 'API Key',
@@ -17,13 +22,16 @@ export class SortwellApi implements ICredentialType {
       typeOptions: { password: true },
       default: '',
       required: true,
-      description: 'Your Sortwell API Key (starts with ev_live_). Obtain it from Sortwell Dashboard > Settings > API Keys.',
+      placeholder: 'sw_live_...',
+      description:
+        'Obtain a scoped API key (sw_live_...) from https://app.sortwell.xyz/developers (ensure required scopes such as account:read, verify:write, batches:read, batches:write, webhooks:read, and webhooks:write are enabled).',
     },
     {
       displayName: 'Base URL',
       name: 'baseUrl',
       type: 'string',
       default: 'https://app.sortwell.xyz',
+      placeholder: 'https://app.sortwell.xyz',
       description: 'Override base URL for custom domains, staging, or local testing',
     },
   ];
@@ -39,10 +47,9 @@ export class SortwellApi implements ICredentialType {
 
   test: ICredentialTestRequest = {
     request: {
-      baseURL: '={{$credentials.baseUrl}}',
+      baseURL: '={{$credentials.baseUrl.replace(/\\/+$/, "")}}',
       url: '/api/v1/account',
       method: 'GET',
     },
   };
 }
-
